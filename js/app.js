@@ -45,7 +45,20 @@ function crearTarjeta(usuario) {
     <p><strong>Teléfono:</strong> ${usuario.phone}</p>
     <p><strong>Ciudad:</strong> ${usuario.address.city}</p>
     <a href="https://${usuario.website}" target="_blank" rel="noopener noreferrer">Visitar sitio</a>
+    <div class="botones">
+      <button class="btnEditar">Editar</button>
+      <button class="btnEliminar peligro">Eliminar</button>
+    </div>
   `;
+
+  // Provisional: en los commits 7 y 8 se reemplazan por las acciones reales
+  tarjeta.querySelector(".btnEditar").addEventListener("click", () => {
+    console.log("Editar usuario:", usuario);
+  });
+  tarjeta.querySelector(".btnEliminar").addEventListener("click", () => {
+    console.log("Eliminar usuario:", usuario);
+  });
+
   return tarjeta;
 }
 

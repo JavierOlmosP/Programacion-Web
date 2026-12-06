@@ -119,3 +119,13 @@ input.invalido {
 button[hidden] {
   display: none;
 }
+
+button.peligro {
+  background-color: #b71c1c;
+}
+
+#usuarios article .botones {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
