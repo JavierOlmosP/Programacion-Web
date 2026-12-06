@@ -1,4 +1,4 @@
-const url = "https://j sonplaceholder.typicode.com/users";
+const url = "https://jsonplaceholder.typicode.com/users";
 
 const btnCargar = document.querySelector("#btnCargar");
 const btnBuscar = document.querySelector("#btnBuscar");
@@ -12,9 +12,13 @@ btnCargar.addEventListener("click", cargarUsuarios);
 btnBuscar.addEventListener("click", buscarUsuario);
 btnLimpiar.addEventListener("click", limpiarResultados);
 
-function mostrarMensaje(texto, esError = false) {
+function mostrarMensaje(texto, tipo = "") {
   mensaje.textContent = texto;
-  mensaje.className = esError ? "error" : "";
+  mensaje.className = tipo;
+}
+
+function actualizarTotal() {
+  totalUsuarios.textContent = `Total de usuarios: ${contenedor.children.length}`;
 }
 
 function crearTarjeta(usuario) {
@@ -46,17 +50,17 @@ function cargarUsuarios() {
   fetch(url)
     .then(validarRespuesta)
     .then(datos => {
-      mostrarMensaje("");
-      contenedor.innerHTML = ""; 
-      totalUsuarios.textContent = `Total de usuarios: ${datos.length}`;
+      contenedor.innerHTML = ""; // evita duplicados al recargar
       datos.forEach(usuario => {
         contenedor.appendChild(crearTarjeta(usuario));
       });
+      actualizarTotal();
+      mostrarMensaje(`Se cargaron ${datos.length} usuarios correctamente.`, "ok");
     })
     .catch(error => {
       console.error("Error al consumir la API:", error);
       totalUsuarios.textContent = "";
-      mostrarMensaje("No fue posible cargar los usuarios.", true);
+      mostrarMensaje("No fue posible cargar los usuarios.", "error");
     });
 }
 
@@ -64,7 +68,7 @@ function buscarUsuario() {
   const id = inputId.value.trim();
 
   if (id === "" || Number(id) < 1) {
-    mostrarMensaje("Ingrese un ID válido (número mayor a 0).", true);
+    mostrarMensaje("Ingrese un ID válido (número mayor a 0).", "error");
     return;
   }
 
@@ -75,14 +79,14 @@ function buscarUsuario() {
   fetch(`${url}/${id}`)
     .then(validarRespuesta)
     .then(usuario => {
-      mostrarMensaje("");
-      totalUsuarios.textContent = "Total de usuarios: 1";
       contenedor.appendChild(crearTarjeta(usuario));
+      actualizarTotal();
+      mostrarMensaje(`Usuario con ID ${id} encontrado.`, "ok");
     })
     .catch(error => {
       console.error("Error al buscar el usuario:", error);
       totalUsuarios.textContent = "";
-      mostrarMensaje(`No se encontró el usuario con ID ${id}.`, true);
+      mostrarMensaje(`No se encontró el usuario con ID ${id}.`, "error");
     });
 }
 
