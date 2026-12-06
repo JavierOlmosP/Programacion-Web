@@ -20,11 +20,13 @@ const campos = {
   sitioWeb: document.querySelector("#sitioWeb"),
   ciudad: document.querySelector("#ciudad")
 };
+let editando = null;
 
 btnCargar.addEventListener("click", cargarUsuarios);
 btnBuscar.addEventListener("click", buscarUsuario);
 btnLimpiar.addEventListener("click", limpiarResultados);
 formulario.addEventListener("submit", guardarUsuario);
+btnCancelar.addEventListener("click", cancelarEdicion);
 
 function mostrarMensaje(texto, tipo = "") {
   mensaje.textContent = texto;
@@ -51,10 +53,7 @@ function crearTarjeta(usuario) {
     </div>
   `;
 
-  // Provisional: en los commits 7 y 8 se reemplazan por las acciones reales
-  tarjeta.querySelector(".btnEditar").addEventListener("click", () => {
-    console.log("Editar usuario:", usuario);
-  });
+  tarjeta.querySelector(".btnEditar").addEventListener("click", () => iniciarEdicion(usuario, tarjeta));
   tarjeta.querySelector(".btnEliminar").addEventListener("click", () => {
     console.log("Eliminar usuario:", usuario);
   });
@@ -77,7 +76,7 @@ function cargarUsuarios() {
   fetch(url)
     .then(validarRespuesta)
     .then(datos => {
-      contenedor.innerHTML = ""; // evita duplicados al recargar
+      contenedor.innerHTML = "";
       datos.forEach(usuario => {
         contenedor.appendChild(crearTarjeta(usuario));
       });
@@ -153,7 +152,37 @@ function guardarUsuario(evento) {
     mostrarMensaje("Complete todos los campos con datos válidos.", "error");
     return;
   }
-  crearUsuario(datos);
+
+  if (editando === null) {
+    crearUsuario(datos);
+  } else {
+    actualizarUsuario(datos);
+  }
+}
+
+function iniciarEdicion(usuario, tarjeta) {
+  editando = { usuario, tarjeta };
+  campos.nombre.value = usuario.name;
+  campos.username.value = usuario.username;
+  campos.email.value = usuario.email;
+  campos.telefono.value = usuario.phone;
+  campos.sitioWeb.value = usuario.website;
+  campos.ciudad.value = usuario.address.city;
+
+  tituloForm.textContent = `Editar usuario #${usuario.id}`;
+  btnGuardar.textContent = "Guardar cambios";
+  btnCancelar.hidden = false;
+  mostrarMensaje(`Editando al usuario con ID ${usuario.id}.`);
+  formulario.scrollIntoView({ behavior: "smooth" });
+}
+
+function cancelarEdicion() {
+  editando = null;
+  formulario.reset();
+  Object.values(campos).forEach(campo => campo.classList.remove("invalido"));
+  tituloForm.textContent = "Crear usuario";
+  btnGuardar.textContent = "Crear usuario";
+  btnCancelar.hidden = true;
 }
 
 function crearUsuario(datos) {
@@ -170,12 +199,40 @@ function crearUsuario(datos) {
       const nuevo = { ...datos, id: respuesta.id };
       contenedor.appendChild(crearTarjeta(nuevo));
       actualizarTotal();
-      formulario.reset();
+      cancelarEdicion();
       mostrarMensaje(`Usuario creado correctamente (id ${respuesta.id}).`, "ok");
     })
     .catch(error => {
       console.error("Error al crear el usuario:", error);
       mostrarMensaje("No fue posible crear el usuario.", "error");
+    });
+}
+
+function actualizarUsuario(datos) {
+  const { usuario, tarjeta } = editando;
+  const actualizado = {
+    ...usuario,
+    ...datos,
+    address: { ...usuario.address, ...datos.address }
+  };
+
+  mostrarMensaje("Actualizando usuario...");
+
+  fetch(`${url}/${usuario.id}`, {
+    method: "PUT",
+    headers: cabeceras,
+    body: JSON.stringify(actualizado)
+  })
+    .then(validarRespuesta)
+    .then(respuesta => {
+      console.log("Respuesta del PUT:", respuesta);
+      tarjeta.replaceWith(crearTarjeta(actualizado));
+      cancelarEdicion();
+      mostrarMensaje(`Usuario ${usuario.id} actualizado correctamente (PUT).`, "ok");
+    })
+    .catch(error => {
+      console.error("Error al actualizar el usuario:", error);
+      mostrarMensaje(`No fue posible actualizar el usuario ${usuario.id}.`, "error");
     });
 }
 
