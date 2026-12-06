@@ -39,8 +39,10 @@ function actualizarTotal() {
 
 function crearTarjeta(usuario) {
   const tarjeta = document.createElement("article");
+  tarjeta.dataset.id = usuario.id;
   tarjeta.innerHTML = `
     <h2>${usuario.name}</h2>
+    ${usuario.local ? '<span class="etiqueta-local">Registro local (no existe en la API)</span>' : ""}
     <p><strong>ID:</strong> ${usuario.id}</p>
     <p><strong>Usuario:</strong> ${usuario.username}</p>
     <p><strong>Email:</strong> ${usuario.email}</p>
@@ -183,6 +185,11 @@ function cancelarEdicion() {
   btnCancelar.hidden = true;
 }
 
+function idLibre(idApi) {
+  const ids = Array.from(contenedor.children).map(tarjeta => Number(tarjeta.dataset.id));
+  return ids.includes(idApi) ? Math.max(0, ...ids) + 1 : idApi;
+}
+
 function crearUsuario(datos) {
   mostrarMensaje("Creando usuario...");
 
@@ -194,11 +201,11 @@ function crearUsuario(datos) {
     .then(validarRespuesta)
     .then(respuesta => {
       console.log("Respuesta del POST:", respuesta);
-      const nuevo = { ...datos, id: respuesta.id };
+      const nuevo = { ...datos, id: idLibre(respuesta.id), local: true };
       contenedor.appendChild(crearTarjeta(nuevo));
       actualizarTotal();
       cancelarEdicion();
-      mostrarMensaje(`Usuario creado correctamente (id ${respuesta.id}).`, "ok");
+      mostrarMensaje(`Usuario creado (la API respondió con id ${respuesta.id}).`, "ok");
     })
     .catch(error => {
       console.error("Error al crear el usuario:", error);
@@ -216,17 +223,25 @@ function actualizarUsuario(datos) {
 
   mostrarMensaje("Actualizando usuario...");
 
-  fetch(`${url}/${usuario.id}`, {
-    method: "PUT",
-    headers: cabeceras,
-    body: JSON.stringify(actualizado)
-  })
-    .then(validarRespuesta)
+  const solicitud = usuario.local
+    ? Promise.resolve(actualizado)
+    : fetch(`${url}/${usuario.id}`, {
+        method: "PUT",
+        headers: cabeceras,
+        body: JSON.stringify(actualizado)
+      }).then(validarRespuesta);
+
+  solicitud
     .then(respuesta => {
       console.log("Respuesta del PUT:", respuesta);
       tarjeta.replaceWith(crearTarjeta(actualizado));
       cancelarEdicion();
-      mostrarMensaje(`Usuario ${usuario.id} actualizado correctamente (PUT).`, "ok");
+      mostrarMensaje(
+        usuario.local
+          ? `Usuario ${usuario.id} actualizado solo en pantalla (registro local).`
+          : `Usuario ${usuario.id} actualizado correctamente (PUT).`,
+        "ok"
+      );
     })
     .catch(error => {
       console.error("Error al actualizar el usuario:", error);
@@ -241,8 +256,11 @@ function eliminarUsuario(usuario, tarjeta) {
 
   mostrarMensaje("Eliminando usuario...");
 
-  fetch(`${url}/${usuario.id}`, { method: "DELETE" })
-    .then(validarRespuesta)
+  const solicitud = usuario.local
+    ? Promise.resolve({})
+    : fetch(`${url}/${usuario.id}`, { method: "DELETE" }).then(validarRespuesta);
+
+  solicitud
     .then(respuesta => {
       console.log("Respuesta del DELETE:", respuesta);
       tarjeta.remove();
