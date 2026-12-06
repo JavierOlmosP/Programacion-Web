@@ -1,4 +1,5 @@
 const url = "https://jsonplaceholder.typicode.com/users";
+const cabeceras = { "Content-Type": "application/json; charset=UTF-8" };
 
 const btnCargar = document.querySelector("#btnCargar");
 const btnBuscar = document.querySelector("#btnBuscar");
@@ -7,10 +8,23 @@ const inputId = document.querySelector("#idUsuario");
 const contenedor = document.querySelector("#usuarios");
 const totalUsuarios = document.querySelector("#totalUsuarios");
 const mensaje = document.querySelector("#mensaje");
+const formulario = document.querySelector("#formUsuario");
+const tituloForm = document.querySelector("#tituloForm");
+const btnGuardar = document.querySelector("#btnGuardar");
+const btnCancelar = document.querySelector("#btnCancelar");
+const campos = {
+  nombre: document.querySelector("#nombre"),
+  username: document.querySelector("#username"),
+  email: document.querySelector("#email"),
+  telefono: document.querySelector("#telefono"),
+  sitioWeb: document.querySelector("#sitioWeb"),
+  ciudad: document.querySelector("#ciudad")
+};
 
 btnCargar.addEventListener("click", cargarUsuarios);
 btnBuscar.addEventListener("click", buscarUsuario);
 btnLimpiar.addEventListener("click", limpiarResultados);
+formulario.addEventListener("submit", guardarUsuario);
 
 function mostrarMensaje(texto, tipo = "") {
   mensaje.textContent = texto;
@@ -87,6 +101,68 @@ function buscarUsuario() {
       console.error("Error al buscar el usuario:", error);
       totalUsuarios.textContent = "";
       mostrarMensaje(`No se encontró el usuario con ID ${id}.`, "error");
+    });
+}
+
+function leerFormulario() {
+  let valido = true;
+
+  Object.values(campos).forEach(campo => {
+    campo.classList.remove("invalido");
+    if (campo.value.trim() === "") {
+      campo.classList.add("invalido");
+      valido = false;
+    }
+  });
+  if (!campos.email.value.includes("@")) {
+    campos.email.classList.add("invalido");
+    valido = false;
+  }
+  if (!valido) {
+    return null;
+  }
+
+  return {
+    name: campos.nombre.value.trim(),
+    username: campos.username.value.trim(),
+    email: campos.email.value.trim(),
+    phone: campos.telefono.value.trim(),
+    website: campos.sitioWeb.value.trim(),
+    address: { city: campos.ciudad.value.trim() }
+  };
+}
+
+function guardarUsuario(evento) {
+  evento.preventDefault();
+  const datos = leerFormulario();
+
+  if (datos === null) {
+    mostrarMensaje("Complete todos los campos con datos válidos.", "error");
+    return;
+  }
+  crearUsuario(datos);
+}
+
+function crearUsuario(datos) {
+  mostrarMensaje("Creando usuario...");
+
+  fetch(url, {
+    method: "POST",
+    headers: cabeceras,
+    body: JSON.stringify(datos)
+  })
+    .then(validarRespuesta)
+    .then(respuesta => {
+      console.log("Respuesta del POST:", respuesta);
+      const nuevo = { ...datos, id: respuesta.id };
+      contenedor.appendChild(crearTarjeta(nuevo));
+      actualizarTotal();
+      formulario.reset();
+      mostrarMensaje(`Usuario creado correctamente (id ${respuesta.id}).`, "ok");
+    })
+    .catch(error => {
+      console.error("Error al crear el usuario:", error);
+      mostrarMensaje("No fue posible crear el usuario.", "error");
     });
 }
 
