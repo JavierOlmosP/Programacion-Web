@@ -54,9 +54,7 @@ function crearTarjeta(usuario) {
   `;
 
   tarjeta.querySelector(".btnEditar").addEventListener("click", () => iniciarEdicion(usuario, tarjeta));
-  tarjeta.querySelector(".btnEliminar").addEventListener("click", () => {
-    console.log("Eliminar usuario:", usuario);
-  });
+  tarjeta.querySelector(".btnEliminar").addEventListener("click", () => eliminarUsuario(usuario, tarjeta));
 
   return tarjeta;
 }
@@ -236,9 +234,34 @@ function actualizarUsuario(datos) {
     });
 }
 
+function eliminarUsuario(usuario, tarjeta) {
+  if (!confirm(`¿Eliminar al usuario con ID ${usuario.id}?`)) {
+    return;
+  }
+
+  mostrarMensaje("Eliminando usuario...");
+
+  fetch(`${url}/${usuario.id}`, { method: "DELETE" })
+    .then(validarRespuesta)
+    .then(respuesta => {
+      console.log("Respuesta del DELETE:", respuesta);
+      tarjeta.remove();
+      actualizarTotal();
+      if (editando !== null && editando.usuario === usuario) {
+        cancelarEdicion();
+      }
+      mostrarMensaje(`Usuario ${usuario.id} eliminado correctamente.`, "ok");
+    })
+    .catch(error => {
+      console.error("Error al eliminar el usuario:", error);
+      mostrarMensaje(`No fue posible eliminar el usuario ${usuario.id}.`, "error");
+    });
+}
+
 function limpiarResultados() {
   contenedor.innerHTML = "";
   totalUsuarios.textContent = "Total de usuarios: 0";
   mostrarMensaje("");
   inputId.value = "";
+  cancelarEdicion();
 }
